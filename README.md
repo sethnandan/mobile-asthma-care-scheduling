@@ -18,7 +18,7 @@ For each month, with patients $i$, schools $s$, vans $v$ and days $h$:
 
 **Decisions**
 
-- $z_{svh} \in \{0,1\}$: van $v$ goes to school $s$ on day $h$
+- $z_{svh} \in \lbrace 0,1 \rbrace$: van $v$ goes to school $s$ on day $h$
 - $y_{ivh} \in \mathbb{Z}_{\ge 0}$: appointments patient $i$ gets from van $v$ on day $h$
 
 **Objective**
