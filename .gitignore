@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+.venv/
+.env
+.DS_Store
+Thumbs.db
+gurobi.lic
+
+# Case data (patient lists, severities, schedules) and patient-level solver output
+data/
+*.xlsx
