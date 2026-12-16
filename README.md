@@ -14,34 +14,64 @@ The provider runs 20 days a month with two vans, each fitting 16 half-hour appoi
 
 ## Model
 
-For each month, with patients i, schools s, vans v and days h:
+For each month, with patients $i$, schools $s$, vans $v$ and days $h$:
 
-- **Decisions:** z[s,v,h] ∈ {0,1} if van v goes to school s on day h; y[i,v,h] the number of appointments patient i gets from van v on day h.
-- **Objective:** maximize Σ w_i · y[i,v,h], where the priority weight w_i = 0.5 · severity (1 to 4) + 0.5 · months overdue.
-- **Constraints:**
-  - each van visits at most one school a day (no travel between schools, which saves fuel and lost slots);
-  - each school gets at most one van a day, though either van may now serve any school;
-  - a patient can only be seen if a van is at their school that day;
-  - at most 16 appointments per van per day;
-  - at most one appointment per patient per month, to spread scarce slots.
+**Decisions**
 
-Months are solved in sequence. After each month, patients who were seen reset to 0 months overdue and everyone else goes up by 1, so mild patients who were skipped rise in priority. Each month has 2 × 20 = 40 van-day routing decisions and up to 640 appointment slots. Gurobi solves to a 1% MIP gap.
+- $z_{svh} \in \{0,1\}$: van $v$ goes to school $s$ on day $h$
+- $y_{ivh} \in \mathbb{Z}_{\ge 0}$: appointments patient $i$ gets from van $v$ on day $h$
 
-## Results (saved three-month run)
+**Objective**
 
-| Month | Appointments | Severe | Moderate | Mild persistent | Mild intermittent | Unique patients seen so far |
-|---|---|---|---|---|---|---|
-| 1 | 595 | 87 | 438 | 70 | 0 | 595 |
-| 2 | 576 | 49 | 216 | 288 | 23 | 915 |
-| 3 | 637 | 57 | 213 | 366 | 1 | 1,291 |
+$$\max \sum_{i,v,h} w_i \, y_{ivh}, \qquad w_i = 0.5 \cdot \text{severity}_i + 0.5 \cdot \text{months overdue}_i$$
 
-In month 1, the vans go to the schools with the most severe and moderate cases, and 88% of appointments go to the top two severity groups. By month 2, the overdue term shifts capacity to mild persistent patients while severe patients stay covered. Over three months the schedule reaches about 1,300 distinct children, roughly 80% of the roster.
+with severity encoded from 1 (mild intermittent) to 4 (severe persistent).
 
-`results/van_schedule.csv` has the school each van visits on each day, and `results/monthly_summary.csv` has the table above. Patient-level schedules are not published.
+**Constraints**
+
+$$\sum_s z_{svh} \le 1 \quad \forall v,h \qquad \text{(each van visits at most one school a day)}$$
+
+$$\sum_v z_{svh} \le 1 \quad \forall s,h \qquad \text{(each school gets at most one van a day)}$$
+
+$$y_{ivh} \le M_i \, z_{s(i),v,h} \quad \forall i,v,h \qquad \text{(patients are seen only where a van is)}$$
+
+$$\sum_i y_{ivh} \le 16 \quad \forall v,h \qquad \text{(16 half-hour slots per van per day)}$$
+
+$$\sum_{v,h} y_{ivh} \le M_i = 1 \quad \forall i \qquad \text{(one appointment per patient per month)}$$
+
+Vans no longer travel between schools during a day, which saves fuel and lost slots, and either van may now serve any school. Months are solved in sequence. After each month, patients who were seen reset to 0 months overdue and everyone else goes up by 1, so skipped patients rise in priority. Gurobi solves each month to a 1% MIP gap.
+
+## Results (three months, final run)
+
+![Appointments by severity class](figures/appointments_by_severity.png)
+
+| Month | Appointments | Severe | Moderate | Mild persistent | Mild intermittent | New patients | Unique patients so far |
+|---|---|---|---|---|---|---|---|
+| 1 | 640 | 87 | 456 | 97 | 0 | 640 | 640 |
+| 2 | 640 | 84 | 238 | 318 | 0 | 331 | 971 |
+| 3 | 640 | 74 | 214 | 337 | 15 | 338 | 1,309 |
+
+- Every van-day runs at full capacity: 640 of 640 slots are used each month.
+- In month 1, vans go to the schools with the most severe and moderate cases, and 85% of appointments go to those two groups.
+- From month 2, the overdue term shifts capacity to mild persistent patients (half of all slots) while severe patients stay covered every month.
+- Over three months the schedule reaches 1,309 distinct children, about 82% of the 1,600 on the roster, against a single-month cap of 640.
+
+### Output files
+
+Patient IDs in the case data are anonymized (`Patient #k`).
+
+```
+results/monthly_summary.csv          the table above
+results/month{1,2,3}/
+  van_schedule.csv                   school each van visits on each day
+  appointments.csv                   every appointment: day, van, patient, school, severity, months overdue, weight
+  daily_load.csv                     appointments delivered per van per day
+  daily_objective.csv                objective contribution per van per day
+```
 
 ## Running it
 
-The case data (patient lists by school and patient severities) came with the course and is not included. Put it in `data/MobileCareData.xlsx` with sheets `Case_PatientList` (one column per `SCHOOL #k`, patient IDs below) and `Case_PatientSeverity` (patient, severity class). You also need a Gurobi license.
+The input case data (patient lists by school and patient severities) came with the course and is not included. Put it in `data/MobileCareData.xlsx` with sheets `Case_PatientList` (one column per `SCHOOL #k`, patient IDs below) and `Case_PatientSeverity` (patient, severity class). You also need a Gurobi license.
 
 ```bash
 pip install pandas openpyxl gurobipy

@@ -1,4 +1,4 @@
-month,appointments,MildIntermittent,MildPersistent,ModeratePersistent,SeverePersistent,cumulative_unique_patients
-1,595,0,70,438,87,595
-2,576,23,288,216,49,915
-3,637,1,366,213,57,1291
+month,appointments,Mild intermittent,Mild persistent,Moderate persistent,Severe persistent,new_patients,cumulative_unique_patients
+1,640,0,97,456,87,640,640
+2,640,0,318,238,84,331,971
+3,640,15,337,214,74,338,1309
